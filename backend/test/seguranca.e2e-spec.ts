@@ -22,9 +22,11 @@ describe('Isolamento e rotas públicas (e2e)', () => {
   let adminBToken: string;
 
   const http = () => request(app.getHttpServer());
-  const login = async (email: string) => {
-    const response = await http()
-      .post('/auth/login')
+  // ip opcional: permite isolar o contador de rate limit do login em testes específicos
+  const login = async (email: string, ip?: string) => {
+    const req = http().post('/auth/login');
+    if (ip) req.set('x-forwarded-for', ip);
+    const response = await req
       .send({ email, password: PASSWORD })
       .expect(201);
     return response.body.access_token as string;
@@ -2041,7 +2043,7 @@ describe('Isolamento e rotas públicas (e2e)', () => {
          ON CONFLICT (id) DO NOTHING`,
         [rlUserId, COMPANY_A, hash],
       );
-      const rlToken = await login('admin-rl@a.test');
+      const rlToken = await login('admin-rl@a.test', '198.51.100.77');
 
       // As 5 primeiras chamadas devem suceder com 200
       for (let i = 1; i <= 5; i++) {
